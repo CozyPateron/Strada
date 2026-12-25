@@ -1,22 +1,16 @@
 import {Vector3, MathUtils} from 'three'
+import {track} from './tracks/index.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const TAU=Math.PI*2
-export const LENGTH=24000, STAGE=4000, CHUNK=80, PAVE=4.25, RAIL=4.68
-export const sections=[
-  {name:'Lago di Sera',label:'Lakeside',start:0},
-  {name:'Bosco Verde',label:'Old forest',start:4000},
-  {name:'San Luca',label:'The villages',start:8000},
-  {name:'Val di Rocca',label:'Upper valley',start:12000},
-  {name:'Passo delle Aquile',label:'Mountain pass',start:16000},
-  {name:'Costa d’Oro',label:'Sunset coast',start:20000}
-]
-export const finishName='Punta Stella'
-export const tunnels=[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
-export const bridges=[[712,1032],[2896,3128],[5896,6080],[8936,9312],[11304,11576],[14104,14456],[17832,18144],[19712,19928],[20600,20976],[22520,22704],[23592,23792]]
-export const towns=[[2096,2392],[3248,3520],[7792,8544],[9632,9920],[10720,11112],[12128,12400],[15304,15648],[18640,18840],[21456,21920],[23232,23472]]
-export const creeks=[[3720,4676],[4968,5264]]
-export const forests=[[185,593],[1100,1440],[1730,1920],[2512,2776],[3696,5312],[5528,5856],[6224,7056],[7384,7624],[9440,9592],[11592,11960],[12600,12880],[13296,13904],[15016,15208],[15920,16200],[18360,18592],[19360,19648],[22064,22416]]
+export const LENGTH=track.length, STAGE=track.stage, CHUNK=80, PAVE=4.25, RAIL=4.68
+export const sections=track.sections
+export const finishName=track.finishName
+export const tunnels=track.tunnels
+export const bridges=track.bridges
+export const towns=track.towns
+export const creeks=track.creeks
+export const forests=track.forests
 export const ranges=(d,arr,pad=0)=>{
   for(let i=0;i<arr.length;i++){
     const a=arr[i]
@@ -59,54 +53,52 @@ export function timeStr(t){
   return String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
 }
 // All world queries share the same arc length table. Positive offset is the uphill shoulder.
-const pad=1600, size=LENGTH+pad*2+10
+const pad=track.tablePad, size=LENGTH+pad*2+10
+const water=track.waterLevel, cut=track.creekCut
 const X=new Float64Array(size), Z=new Float64Array(size), Y=new Float64Array(size),
       A=new Float64Array(size), K=new Float64Array(size), S=new Float64Array(size), B=new Float64Array(size)
-const elevation=[
-  [-1700,48],[-200,68],[0,62],[181,55],[530,61],[1130,85],[1600,67],[2270,34],[2690,25],[2970,39],[3500,20],[4040,38],
-  [4700,71],[4960,68],[5540,95],[5910,121],[6400,99],[6760,103],[7350,57],[7800,26],[8400,11],[8750,24],[9170,29],[9610,18],[10106,36],[10740,62],[11060,65],[11450,88],[11720,79],[12410,117],
-  [13190,174],[13600,185],[14180,217],[14600,198],[15500,267],[15940,289],[16380,322],[16700,338],[17440,354],[18000,326],[18300,301],[18880,278],[19400,242],[19770,214],[20100,222],[20600,184],[21030,163],[21440,135],[22040,119],[22540,83],[23010,75],[23400,47],[23870,58],[24180,65],[25700,72]
-]
 function sampleSpline(points,d,i){
   const [a,y]=points[i], [b,t]=points[i+1], [c,r]=points[Math.max(0,i-1)], [e,q]=points[Math.min(i+2,points.length-1)]
   const f=(d-a)/(b-a)
   const m0=(t-r)*(b-a)/(b-c),m1=(q-y)*(b-a)/(e-a)
   return mix(y,t,f*f*(3-2*f))+f*(1-f)*((1-f)*m0-f*m1)
 }
-const initHeading=[[-1700,0],[-440,-.16],[-189,.31],[-76,-.028],[-12,-.009],[5,.007],[73,.395],[105,.48],[190,-.281],[235,-.336],[317,.385],[376,.416],[468,-.174],[552,-.465],[661,.199],[721,.192],[851,-.354],[999,-.196]]
 function buildPath(){
-  const nodes=initHeading.slice()
-  const rng=random(0xd66e21)
-  let d=999,a=-.196
+  const g=track.road
+  const nodes=track.heading.slice()
+  const rng=random(g.seed)
+  let d=g.start.d,a=g.start.heading
   while(d<LENGTH+pad+20){
     const sec=stageAt(d)
-    const twist=[.9,.93,.84,1.04,1.16,.90][sec]
-    const b=rng()>.73?a*.48+(rng()-.5)*.51:-Math.sign(a||1)*(.15+rng()*.57)*twist
-    const span=Math.max(Math.abs(a-b)*[118,107,132,100,86,111][sec],(74+rng()**2*125)/twist)
+    const twist=g.twist[Math.min(sec,g.twist.length-1)]
+    const b=rng()>g.wander.chance?a*g.wander.keep+(rng()-.5)*g.wander.spread:-Math.sign(a||1)*(g.wander.turn+rng()*g.wander.turnSpread)*twist
+    const span=Math.max(Math.abs(a-b)*g.spanScale[Math.min(sec,g.spanScale.length-1)],(g.spanBase+rng()**2*g.spanSpread)/twist)
     d+=span
     nodes.push([d,b]);a=b
-    if(rng()<.21){
-      d+=28+26*rng()
-      a*=.945; nodes.push([d,a])
+    if(rng()<g.straight.chance){
+      d+=g.straight.length+g.straight.spread*rng()
+      a*=g.straight.settle; nodes.push([d,a])
     }
   }
   let gi=0,hi=0
   for(let i=0;i<size;i++){
     const d=i-pad
     while(d>nodes[gi+1][0])gi++
-    while(d>elevation[hi+1][0])hi++
+    while(d>track.elevation[hi+1][0])hi++
     A[i]=sampleSpline(nodes,d,gi)
-    Y[i]=sampleSpline(elevation,d,hi)+1.55*Math.sin(.019*d+.16)+.8*Math.sin(.0083*d+.51)+.117*Math.sin(d*.047)
+    Y[i]=sampleSpline(track.elevation,d,hi)
+    for(const [amp,freq,phase] of track.undulation)Y[i]+=amp*Math.sin(freq*d+phase)
     if(i>0){
       const theta=(A[i-1]+A[i])*.5
       const len=Math.sqrt(1-(Y[i]-Y[i-1])**2)
       X[i]=X[i-1]+Math.sin(theta)*len;Z[i]=Z[i-1]-Math.cos(theta)*len
     }
   }
+  const look=g.bank.look
   for(let i=1;i<size-1;i++){
     S[i]=(Y[i+1]-Y[i-1])*.5
     K[i]=(A[i+1]-A[i-1])*.5
-    B[i]=clamp((A[Math.min(size-1,i+15)]-A[Math.max(0,i-15)])*-.114,-.065,.065)
+    B[i]=clamp((A[Math.min(size-1,i+look)]-A[Math.max(0,i-look)])*g.bank.gain,-g.bank.limit,g.bank.limit)
   }
   const ox=X[pad],oz=Z[pad]
   for(let i=0;i<size;i++){X[i]-=ox;Z[i]-=oz}
@@ -136,11 +128,12 @@ export const creekHead=d=>altitude(d+1.538*Math.sin(.45*d)+.171*Math.sin(1.34*d)
 // Uneven banks left by the plough. Their height also controls the snow
 // coverage in the ground material. Keep the kerbs and bridge joints clear.
 export function drift(d,l){
-  if(d<16732||d>18344)return 0
+  const zone=track.drift
+  if(!zone||d<zone.from||d>zone.to)return 0
   const width=Math.abs(l)
   if(width<4.53||width>8.38)return 0
   const verge=smooth(4.53,5.25,width)*(1-smooth(5.41,8.38,width))
-  const line=smooth(16732,16926,d)*(1-smooth(17980,18344,d))*(1-blend(d,bridges,35))
+  const line=smooth(zone.from,zone.settleFrom,d)*(1-smooth(zone.settleTo,zone.to,d))*(1-blend(d,bridges,35))
   const pile=noise(d*.056,Math.sign(l)*8+.047*width)+.313*noise(d*.311,l*.651)
   return (.023+.287*smooth(-.223,.794,pile))*line*verge
 }
@@ -149,9 +142,9 @@ export function terrainHeight(d,l){
     // Continue the road section down to the actual water level. The old
     // profile resumed climbing offshore and was cut off at a constant
     // offset, leaving angular yellow wedges across the mouth of a bay.
-    if(l<=-166)return -7
+    if(l<=-166)return water
     const edge=terrainHeight(d,-32)
-    if(edge<0)return -7
+    if(edge<0)return water
     const wood=blend(d,forests,76)
     const broad=noise(d*.0082,62.59),bay=noise(d*.021,19.36)
     const span=clamp(7+Math.pow(edge,.863)*1.32+wood*18+broad*18+bay*9,13,142)
@@ -177,7 +170,7 @@ export function terrainHeight(d,l){
     const base=rough*(1.-smooth(.78,1.08,f))
     const shoulder=smooth(0,.157,f)*(1.-smooth(.54,1.,f))
     const y0=edge*(1.-fall)+base+shoulder*(rib*7.9-6.+cap*fluting*1.72)
-    return mix(clamp(y0,-7,Math.max(6,edge+3)), -7, smooth(107,134,x))
+    return mix(clamp(y0,water,Math.max(6,edge+3)), water, smooth(107,134,x))
   }
   const a=Math.max(0,Math.abs(l)-PAVE)
   const rocky=(noise(d/21,l/9)+.55*noise(d/7,l/3)+.2*noise(d/2,l/1.26))*Math.min(3.1,.07+a*.128)
@@ -193,7 +186,7 @@ export function terrainHeight(d,l){
     height+=rocky+.14*noise(d*.24,l*.2)
     height+=smooth(.6,10,a)*cliff*11.6
     height=mix(height,Math.max(0,a-14)*1.07+.01+rocky*.16,village)
-    if(d>3686&&d<5296&&l<21){
+    if(cut&&d>cut.from&&d<cut.to&&l<cut.reach){
       const ext=creekExtent(d)
       if(ext>0){
         const end=creekWidth(d)
