@@ -53,7 +53,7 @@ export async function vehicleData(id,lite=false){
     return g
   }
   const variant=id
-  const label=localVehicles[id-3]??lineup[id]?.name
+  const label=lite&&id>=3?localVehicles[id-3]:lineup[id]?.name
   return prepareCalipers({id:id%3,variant,label,lite,offset,radius,frontRadius,rear,front,tail,body:group(),wheel:group()})
 }
 const vertexShader=/*glsl*/`
