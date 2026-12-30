@@ -82,6 +82,7 @@ return prepareCalipers({
   tail:reversed?-tail:tail,
   body,wheel
 })
+}
 const vertexShader=/*glsl*/`
 varying vec3 vLocal,vWorld,vNormal,vFace;
 varying vec2 vFinish;
