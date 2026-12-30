@@ -439,7 +439,7 @@ export class Motor extends T.Group{
       obj.position.set(s*data.offset,r,z)
       obj.userData.radius=r
       obj.userData.rideOffset=0
-      obj.userData.hubShift=0
+      obj.userData.hubShift=id===3?-.06:0
       obj.scale.set(s,r/data.radius,s*r/data.radius)
       if(data.lite)obj.rotation.order='YXZ'
       else setupArm(obj)
