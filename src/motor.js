@@ -439,7 +439,6 @@ export class Motor extends T.Group{
       obj.position.set(s*data.offset,r,z)
       obj.userData.radius=r
       obj.userData.rideOffset=0
-      obj.userData.hubShift=data.id===3?-.06:0
       obj.scale.set(s,r/data.radius,s*r/data.radius)
       if(data.lite)obj.rotation.order='YXZ'
       else setupArm(obj)
@@ -486,7 +485,7 @@ export class Motor extends T.Group{
       // filtered road contact, independent of any permanently bent upright.
       const hub=wheel.userData,contact=ride?.wheels[(i+2)%4]
       hub.rideOffset=contact?.travel??0
-      wheel.position.y=hub.radius+hub.rideOffset+hub.hubShift
+     wheel.position.y=hub.radius+hub.rideOffset
       // The inner wheel runs on a tighter circle than the outer one.
       if(i>1)wheel.rotation.y=ride?-Math.atan(turn/(1+(i===2?1:-1)*rack)):-steer
       if(hub.arm)moveArm(wheel,pitch,roll,heave,contact)
