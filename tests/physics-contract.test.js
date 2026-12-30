@@ -16,9 +16,9 @@ function createCar(id) {
 }
 
 test('All three cars have valid physics configurations', () => {
-  assert.equal(lineup.length, 3)
+  assert.equal(lineup.length >= 3)
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < lineup.length; i++) {
     const car = createCar(i)
 
     assert.ok(car.car.weight > 0)
