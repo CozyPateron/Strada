@@ -75,7 +75,8 @@ const reversed=id===3
 
 return prepareCalipers({
   id,variant,label,lite,offset,
-  radius,frontRadius,
+  radius:reversed?frontRadius:radius,
+  frontRadius:reversed?radius:frontRadius,
   rear:reversed?-front:rear,
   front:reversed?-rear:front,
   tail:reversed?-tail:tail,
