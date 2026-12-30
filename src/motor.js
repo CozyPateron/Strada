@@ -54,8 +54,34 @@ export async function vehicleData(id,lite=false){
   }
   const variant=id
   const label=lite&&id>=3?localVehicles[id-3]:lineup[id]?.name
-  return prepareCalipers({id,variant,label,lite,offset,radius,frontRadius,rear,front,tail,body:group(),wheel:group()})
+  const body=group()
+const wheel=group()
+
+if(id===3){
+  const pos=body.getAttribute('position')
+  const normal=body.getAttribute('normal')
+
+  for(let i=0;i<pos.count;i++){
+    pos.setXYZ(i,-pos.getX(i),pos.getY(i),-pos.getZ(i))
+    normal.setXYZ(i,-normal.getX(i),normal.getY(i),-normal.getZ(i))
+  }
+
+  pos.needsUpdate=true
+  normal.needsUpdate=true
+  body.computeBoundingSphere()
 }
+
+const reversed=id===3
+
+return prepareCalipers({
+  id,variant,label,lite,offset,
+  radius:reversed?frontRadius:radius,
+  frontRadius:reversed?radius:frontRadius,
+  rear:reversed?-front:rear,
+  front:reversed?-rear:front,
+  tail:reversed?-tail:tail,
+  body,wheel
+})
 const vertexShader=/*glsl*/`
 varying vec3 vLocal,vWorld,vNormal,vFace;
 varying vec2 vFinish;
