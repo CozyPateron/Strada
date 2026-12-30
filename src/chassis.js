@@ -87,7 +87,7 @@ function powertrain(s,cfg,dt){
   const load=s.rpm/rev
   const opening=paddle?max(throttle*(1-smooth(.968,1.,max(load,coupled/rev))),match*.15)
     :throttle*(1-smooth(.952,1.008,load))
-  const boostLag=opening>s.driveLoad?1/cfg.delivery:20
+  const boostLag=opening>s.driveLoad?1/cfg.delivery:1/(cfg.delivery*1.35)
   s.driveLoad=damp(s.driveLoad,opening,boostLag,dt)
   const shiftCut=s.shift>0?smooth(1,.77,s.shift/s.shiftLength)*smooth(.03,.59,s.shift/s.shiftLength):0
   const torque=(.735+.465*sin(clamp((load+.13)*2.522,0,Math.PI)))*cfg.boost
