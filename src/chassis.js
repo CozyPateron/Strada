@@ -20,6 +20,9 @@ export const setup=[
   {wb:2.49,radius:.334,front:.484,height:.528,inertia:1.47,drive:0,
     nose:2.215,tail:2.208,redline:7440,gears:[82,133,191,243,292],
     corner:10.1,aero:.000089,delivery:.235,spring:.873,brakes:.646,lock:.524,boost:.941}
+  {wb:2.66,radius:.36,front:.43,height:.44,inertia:1.60,drive:0,
+    nose:2.24,tail:2.30,redline:8250,gears:[410],
+    corner:11.8,aero:.00022,delivery:.055,spring:1.08,brakes:.64,lock:.46,boost:1.08}
 ]
 
 export function setRatio(s,snap){
@@ -49,7 +52,7 @@ export function setRatio(s,snap){
   }
   if(next!==s.gear&&(snap||next===-1||s.gear===-1||s.shift<=0)){
     if(!snap&&speed>12&&next>0){
-      const length=next>s.gear?[.151,.092,.243][s.carId]:.126
+      const length=next>s.gear?([.151,.092,.243,.126][s.carId]??.126):.126
       s.shiftFrom=s.gear
       s.shift=s.shiftLength=length
       s.downshift=next<s.gear
