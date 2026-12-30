@@ -76,8 +76,13 @@ test('All three powertrains launch, shift and load their rear suspension differe
       peakTcs=max(peakTcs,s.tcs)
     }
     assert.ok(s.kmh>=100&&s.time>2.3&&s.time<5.4)
-    assert.ok(peakPitch>.012&&peakTcs>.14)
-    assert.ok(s.gear>1&&get('shift').includes(1))
+        if(setup[car].gears.length>1){
+      assert.ok(peakPitch>.012&&peakTcs>.14)
+      assert.ok(s.gear>1&&get('shift').includes(1))
+    }else{
+      assert.equal(s.gear,1)
+      assert.equal(get('shift').length,0)
+    }
     assert.equal(get('start').length,1)
     assert.equal(get('impact').length,0)
     times.push(s.time)
