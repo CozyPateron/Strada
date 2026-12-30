@@ -82,6 +82,7 @@ test('All three powertrains launch, shift and load their rear suspension differe
     assert.equal(get('impact').length,0)
     times.push(s.time)
   }
+console.log('Baseline 0-100 km/h times:', times)
   assert.ok(times[0]<times[1]&&times[1]<times[2])
 })
 
